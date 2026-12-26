@@ -1,4 +1,4 @@
 package ua.kpi.expensetracker.dto;
 
-public class LivenessResponse {
+public record LivenessResponse(String status, String timestamp) {
 }

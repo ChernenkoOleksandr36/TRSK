@@ -1,4 +1,4 @@
 package ua.kpi.expensetracker.dto;
 
-public class ReadinessResponse {
+public record ReadinessResponse(String status, String database, String timestamp) {
 }
