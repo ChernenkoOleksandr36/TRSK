@@ -9,10 +9,13 @@ on:
 jobs:
   lint-and-build:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        lab: [Lab1, Lab2]
 
     defaults:
       run:
-        working-directory: ./Lab1
+        working-directory: ./${{ matrix.lab }}
 
     steps:
       - name: Checkout repository
@@ -24,7 +27,7 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-          cache-dependency-path: Lab1/pom.xml
+          cache-dependency-path: ${{ matrix.lab }}/pom.xml
 
       - name: Run Static Code Analysis (Checkstyle)
         run: mvn checkstyle:check -B

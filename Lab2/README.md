@@ -1,82 +1,63 @@
-# Expense Tracker — Лабораторна робота №1
+# Expense Tracker — Лабораторна робота №2
 
-Серверний компонент застосунку **«Трекер витрат»** (Java 21, Spring Boot 3, Maven, Docker, GitHub Actions CI).
+Базовий RESTful API для системи обліку витрат із зберіганням даних в оперативній пам'яті (`ConcurrentHashMap`) та колекцією запитів для тестування у форматі **Bruno OpenCollection** (Java 21, Spring Boot 3, Maven, Docker).
 
-## Інструкція запуску застосунку
+## Вимоги до запуску
+- **Docker Desktop** (з Docker Compose v2) — для запуску в контейнері
+- **JDK 21** та **Maven** (опціонально — для локального запуску або перевірки лінтера)
+- API-клієнт **Bruno** — для тестування колекції запитів
 
-**Вимоги:**
-- Встановлений та запущений **Docker Desktop** (з Docker Compose v2)
-- **JDK 21** та **Maven** (опціонально — лише для локальної перевірки лінтера або збірки без Docker)
+## Встановлення та запуск
 
-### 1. Клонування репозиторію
+1. Клонуйте репозиторій та перейдіть у директорію ЛР №2:
+   ```bash
+   git clone [https://github.com/ChernenkoOleksandr36/TRSK.git](https://github.com/ChernenkoOleksandr36/TRSK.git)
+   cd TRSK/Lab2
+   ```
 
-```sh
-git clone https://github.com/ChernenkoOleksandr36/TRSK.git
-cd TRSK/Lab1
-```
+2. Запустіть застосунок через Docker Compose:
+   ```bash
+   docker compose up --build -d
+   ```
+   *(Або запустіть клас `ExpenseTrackerApplication` безпосередньо з IntelliJ IDEA.)*
 
-### 2. Перевірка коду лінтером (опціонально)
+3. Після запуску сервер доступний за адресою: `http://localhost:8080`.
 
-Якщо Maven встановлений локально, можна попередньо перевірити стиль коду через Checkstyle:
+4. Зупинка контейнера:
+   ```bash
+   docker compose down
+   ```
 
-```sh
-mvn checkstyle:check
-```
+## Основні ендпоінти
 
-### 3. Запуск через Docker Compose
+API реалізує CRUD-операції для сутностей `User`, `Category`, `Record` із дотриманням RESTful-семантики HTTP-статусів (`200 OK`, `201 Created`, `204 No Content`, `400 Bad Request`, `404 Not Found`).
 
-Зберіть мультистадійний Docker-образ та підніміть контейнер у фоновому режимі:
+### Користувачі (`User`)
+- `GET /users` — отримати список усіх користувачів.
+- `GET /user/{user_id}` — отримати користувача за ID.
+- `POST /user` — створити користувача (тіло: `{"name": "Oleksandr"}`).
+- `DELETE /user/{user_id}` — видалити користувача за ID.
 
-```sh
-docker compose up --build -d
-```
+### Категорії витрат (`Category`)
+- `GET /category` — отримати список усіх категорій.
+- `POST /category` — створити категорію (тіло: `{"name": "Food"}`).
+- `DELETE /category/{category_id}` — видалити категорію за ID.
 
-Перевірити статус контейнера:
+### Записи витрат (`Record`)
+- `POST /record` — створити запис витрати (тіло: `{"user_id": 1, "category_id": 1, "amount": 250.50}`). Поле `created_at` (ISO-8601) генерується автоматично.
+- `GET /record/{record_id}` — отримати запис за ID.
+- `DELETE /record/{record_id}` — видалити запис за ID.
+- `GET /record` — фільтрація записів за query-параметрами:
+  - `GET /record?user_id=1` — фільтрація за користувачем;
+  - `GET /record?category_id=1` — фільтрація за категорією;
+  - `GET /record?user_id=1&category_id=1` — комбінована фільтрація;
+  - Запит без жодного query-параметра повертає `400 Bad Request` з описовим JSON-повідомленням про помилку.
 
-```sh
-docker compose ps
-```
+## Тестування API за допомогою Bruno
 
-### 4. Перевірка роботи API
+У корені репозиторію знаходиться готова колекція запитів у директорії `bruno_collection/`.
 
-Після запуску застосунок доступний за адресою `http://localhost:8080`. Перевірити системні ендпоінти можна через браузер, Postman або `curl`:
-
-- **Liveness Probe** — перевірка життєздатності процесу:
-  ```sh
-  curl -i http://localhost:8080/healthz/live
-  ```
-  Очікувана відповідь (`200 OK`):
-  ```json
-  {
-    "status": "alive",
-    "timestamp": "2026-12-26T13:28:16.303707946Z"
-  }
-  ```
-
-- **Readiness Probe** — перевірка готовності сервісу приймати трафік:
-  ```sh
-  curl -i http://localhost:8080/healthz/ready
-  ```
-  Очікувана відповідь (`200 OK`):
-  ```json
-  {
-    "status": "ready",
-    "database": "not_connected_yet",
-    "timestamp": "2026-12-26T13:28:23.431789548Z"
-  }
-  ```
-
-### 5. Зупинка контейнера
-
-Щоб зупинити та видалити контейнер, виконайте:
-
-```sh
-docker compose down
-```
-
-## CI Pipeline (GitHub Actions)
-
-При кожному `push` або `pull_request` у гілки `main` / `master` автоматично виконуються наступні перевірки для `Lab1`:
-1. Статичний аналіз коду (`mvn checkstyle:check`).
-2. Збірка Docker-образу (`docker build`).
-3. Валідація конфігурації Docker Compose (`docker compose config`).
+1. Відкрийте **Bruno** та натисніть **Open Collection**.
+2. Вкажіть шлях до папки `TRSK/bruno_collection/`.
+3. У правому верхньому куті оберіть середовище **`Local`** (містить змінну `baseUrl = http://localhost:8080`).
+4. Виконайте запити по черзі (`Create User` → `Create Category` → `Create Record` → `Get Records Filtered` → `Get Records No Params (400)`).
