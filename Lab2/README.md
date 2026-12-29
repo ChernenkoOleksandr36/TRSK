@@ -11,7 +11,7 @@
 
 1. Клонуйте репозиторій та перейдіть у директорію ЛР №2:
    ```bash
-   git clone [https://github.com/ChernenkoOleksandr36/TRSK.git](https://github.com/ChernenkoOleksandr36/TRSK.git)
+   git clone https://github.com/ChernenkoOleksandr36/TRSK.git
    cd TRSK/Lab2
    ```
 
