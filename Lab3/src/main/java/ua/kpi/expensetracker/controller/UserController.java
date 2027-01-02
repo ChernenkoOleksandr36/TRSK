@@ -1,5 +1,6 @@
 package ua.kpi.expensetracker.controller;
 
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,47 +12,48 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import ua.kpi.expensetracker.dto.CreateUserRequest;
 import ua.kpi.expensetracker.dto.ErrorResponse;
+import ua.kpi.expensetracker.dto.UserResponse;
 import ua.kpi.expensetracker.model.User;
-import ua.kpi.expensetracker.repository.InMemoryStorage;
+import ua.kpi.expensetracker.repository.UserRepository;
 
 @RestController
 public class UserController {
 
-    private final InMemoryStorage storage;
+    private final UserRepository userRepository;
 
-    public UserController(InMemoryStorage storage) {
-        this.storage = storage;
+    public UserController(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
     @GetMapping("/users")
-    public ResponseEntity<List<User>> getAllUsers() {
-        return ResponseEntity.ok(storage.findAllUsers());
+    public ResponseEntity<List<UserResponse>> getAllUsers() {
+        List<UserResponse> users = userRepository.findAll().stream()
+                .map(UserResponse::from)
+                .toList();
+        return ResponseEntity.ok(users);
     }
 
     @GetMapping("/user/{userId}")
     public ResponseEntity<?> getUserById(@PathVariable Long userId) {
-        return storage.findUserById(userId)
-                .<ResponseEntity<?>>map(ResponseEntity::ok)
+        return userRepository.findById(userId)
+                .<ResponseEntity<?>>map(user -> ResponseEntity.ok(UserResponse.from(user)))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(new ErrorResponse("not_found", "User not found")));
     }
 
     @PostMapping("/user")
-    public ResponseEntity<?> createUser(@RequestBody CreateUserRequest request) {
-        if (request == null || request.name() == null || request.name().isBlank()) {
-            return ResponseEntity.badRequest()
-                    .body(new ErrorResponse("invalid_request", "Field 'name' is required"));
-        }
-        User created = storage.saveUser(request.name().trim());
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest request) {
+        User created = userRepository.save(new User(request.name().trim()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(UserResponse.from(created));
     }
 
     @DeleteMapping("/user/{userId}")
     public ResponseEntity<?> deleteUser(@PathVariable Long userId) {
-        if (!storage.deleteUser(userId)) {
+        if (!userRepository.existsById(userId)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(new ErrorResponse("not_found", "User not found"));
         }
+        userRepository.deleteById(userId);
         return ResponseEntity.noContent().build();
     }
 }
